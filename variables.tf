@@ -151,7 +151,7 @@ variable "workspace_id" {
 variable "local_authentication_enabled" {
   type        = bool
   default     = false
-  description = "(Optional) Disable non-Azure AD based authentication. Defaults to false."
+  description = "(Optional) When true, non-Entra ID (instrumentation key) authentication is allowed. Defaults to false, so only Entra ID authentication works."
 }
 
 variable "internet_ingestion_enabled" {
