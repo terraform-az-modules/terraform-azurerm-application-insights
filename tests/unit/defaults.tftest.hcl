@@ -190,3 +190,229 @@ run "disabled" {
     error_message = "Outputs should be null when the module is disabled."
   }
 }
+
+# Standard outputs (item 2).
+run "standard_outputs" {
+  command = apply
+
+  assert {
+    condition     = output.resource_id == azurerm_application_insights.main[0].id && output.name == azurerm_application_insights.main[0].name
+    error_message = "resource_id and name should come from the component."
+  }
+
+  assert {
+    condition     = nonsensitive(output.resource.id) == azurerm_application_insights.main[0].id
+    error_message = "resource should be the whole component object."
+  }
+
+  assert {
+    condition     = length(azurerm_management_lock.this) == 0 && length(azurerm_role_assignment.this) == 0 && length(azurerm_monitor_diagnostic_setting.this) == 0
+    error_message = "No lock, role assignment or standard diagnostic setting should be created by default."
+  }
+}
+
+# Standard interfaces (items 3 to 5) on the component.
+run "standard_interfaces" {
+  command = apply
+
+  variables {
+    log_analytics_workspace_id = null
+    diagnostic_settings = {
+      workspace = {
+        workspace_resource_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-app/providers/Microsoft.OperationalInsights/workspaces/log-app"
+      }
+      storage = {
+        storage_account_resource_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp"
+        log_groups                  = ["audit"]
+        metric_categories           = []
+      }
+    }
+    role_assignments = {
+      by_name = {
+        role_definition_id_or_name = "Monitoring Reader"
+        principal_id               = "11111111-1111-1111-1111-111111111111"
+      }
+      by_id = {
+        role_definition_id_or_name = "/providers/Microsoft.Authorization/roleDefinitions/43d0d8ad-25c7-4714-9337-8ba259a9fe05"
+        principal_id               = "22222222-2222-2222-2222-222222222222"
+        principal_type             = "ServicePrincipal"
+      }
+    }
+    lock = {
+      kind = "CanNotDelete"
+    }
+  }
+
+  assert {
+    condition     = length(azurerm_monitor_diagnostic_setting.main) == 0
+    error_message = "The legacy diagnostic setting should not be created when only diagnostic_settings sets a destination."
+  }
+
+  assert {
+    condition     = length(azurerm_monitor_diagnostic_setting.this) == 2 && alltrue([for d in azurerm_monitor_diagnostic_setting.this : d.target_resource_id == azurerm_application_insights.main[0].id])
+    error_message = "One diagnostic setting per diagnostic_settings entry should target the component."
+  }
+
+  assert {
+    condition     = azurerm_monitor_diagnostic_setting.this["workspace"].log_analytics_destination_type == "Dedicated"
+    error_message = "log_analytics_destination_type should default to Dedicated."
+  }
+
+  assert {
+    condition     = [for l in azurerm_monitor_diagnostic_setting.this["storage"].enabled_log : l.category_group] == ["audit"] && length(azurerm_monitor_diagnostic_setting.this["storage"].enabled_metric) == 0
+    error_message = "log_groups and metric_categories should be passed through."
+  }
+
+  assert {
+    condition     = azurerm_role_assignment.this["by_name"].role_definition_name == "Monitoring Reader"
+    error_message = "A role name should set role_definition_name."
+  }
+
+  assert {
+    condition     = azurerm_role_assignment.this["by_id"].role_definition_id == "/providers/Microsoft.Authorization/roleDefinitions/43d0d8ad-25c7-4714-9337-8ba259a9fe05"
+    error_message = "A role definition ID should set role_definition_id."
+  }
+
+  assert {
+    condition     = alltrue([for r in azurerm_role_assignment.this : r.scope == azurerm_application_insights.main[0].id])
+    error_message = "Role assignments should be scoped to the component."
+  }
+
+  assert {
+    condition     = azurerm_management_lock.this[0].lock_level == "CanNotDelete" && azurerm_management_lock.this[0].name == "lock-CanNotDelete" && azurerm_management_lock.this[0].scope == azurerm_application_insights.main[0].id
+    error_message = "The lock should be created on the component with the default name."
+  }
+}
+
+# Disabled module with standard interfaces set: nothing is created.
+run "standard_interfaces_disabled" {
+  command = plan
+
+  variables {
+    enabled = false
+    lock    = { kind = "ReadOnly" }
+    role_assignments = {
+      reader = {
+        role_definition_id_or_name = "Monitoring Reader"
+        principal_id               = "11111111-1111-1111-1111-111111111111"
+      }
+    }
+  }
+
+  assert {
+    condition     = length(azurerm_management_lock.this) == 0 && length(azurerm_role_assignment.this) == 0 && output.resource_id == null
+    error_message = "No interface resources should be created when enabled is false."
+  }
+}
+
+# Two URLs whose first host label is the same would give two web tests the same name.
+run "duplicate_web_test_names_rejected" {
+  command = plan
+
+  variables {
+    list_of_test_urls = ["https://app.example.com/a", "https://app.example.com/b"]
+  }
+
+  expect_failures = [
+    var.list_of_test_urls,
+  ]
+}
+
+run "distinct_web_test_names" {
+  command = plan
+
+  variables {
+    list_of_test_urls = ["https://app.example.com", "http://www.api.example.com/health"]
+  }
+
+  assert {
+    condition     = [for t in azurerm_application_insights_web_test.main : t.name] == ["app", "api"]
+    error_message = "Web test names should be the first host label of each URL."
+  }
+}
+
+run "invalid_application_type" {
+  command = plan
+
+  variables {
+    application_type = "Web"
+  }
+
+  expect_failures = [
+    var.application_type,
+  ]
+}
+
+run "invalid_retention_in_days" {
+  command = plan
+
+  variables {
+    retention_in_days = 45
+  }
+
+  expect_failures = [
+    var.retention_in_days,
+  ]
+}
+
+run "invalid_sampling_percentage" {
+  command = plan
+
+  variables {
+    sampling_percentage = 101
+  }
+
+  expect_failures = [
+    var.sampling_percentage,
+  ]
+}
+
+run "invalid_kind" {
+  command = plan
+
+  variables {
+    kind = "standard"
+  }
+
+  expect_failures = [
+    var.kind,
+  ]
+}
+
+run "invalid_log_analytics_destination_type" {
+  command = plan
+
+  variables {
+    log_analytics_destination_type = "Resource"
+  }
+
+  expect_failures = [
+    var.log_analytics_destination_type,
+  ]
+}
+
+run "invalid_lock_kind" {
+  command = plan
+
+  variables {
+    lock = { kind = "Delete" }
+  }
+
+  expect_failures = [
+    var.lock,
+  ]
+}
+
+run "diagnostic_settings_without_destination_rejected" {
+  command = plan
+
+  variables {
+    diagnostic_settings = {
+      empty = {}
+    }
+  }
+
+  expect_failures = [
+    var.diagnostic_settings,
+  ]
+}

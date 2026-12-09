@@ -43,7 +43,8 @@ variable "managedby" {
 
 variable "extra_tags" {
   type        = map(string)
-  default     = null
+  default     = {}
+  nullable    = false
   description = "Variable to pass extra tags."
 }
 
@@ -71,7 +72,7 @@ variable "deployment_mode" {
 }
 
 variable "label_order" {
-  type        = list(any)
+  type        = list(string)
   default     = ["name", "environment", "location"]
   description = "The order of labels used to construct resource names or tags. If not specified, defaults to ['name', 'environment', 'location']."
 }
@@ -94,18 +95,33 @@ variable "application_type" {
   type        = string
   default     = "web"
   description = "(Required) Specifies the type of Application Insights to create. Valid values are ios for iOS, java for Java web, MobileCenter for App Center, Node.JS for Node.js, other for General, phone for Windows Phone, store for Windows Store and web for ASP.NET. Values are case sensitive. Unmatched values are treated as ASP.NET by Azure. Changing this forces a new resource to be created."
+
+  validation {
+    condition     = contains(["ios", "java", "MobileCenter", "Node.JS", "other", "phone", "store", "web"], var.application_type)
+    error_message = "application_type must be one of ios, java, MobileCenter, Node.JS, other, phone, store or web (case sensitive)."
+  }
 }
 
 variable "retention_in_days" {
   type        = number
   default     = 90
   description = "Specifies the retention period in days. Possible values are 30, 60, 90, 120, 180, 270, 365, 550 or 730. Defaults to 90."
+
+  validation {
+    condition     = contains([30, 60, 90, 120, 180, 270, 365, 550, 730], var.retention_in_days)
+    error_message = "retention_in_days must be one of 30, 60, 90, 120, 180, 270, 365, 550 or 730."
+  }
 }
 
 variable "sampling_percentage" {
   type        = number
   default     = 100
-  description = "Specifies the percentage of the data produced by the monitored application that is sampled for Application Insights telemetry."
+  description = "Specifies the percentage of the data produced by the monitored application that is sampled for Application Insights telemetry. Between 0 and 100."
+
+  validation {
+    condition     = var.sampling_percentage >= 0 && var.sampling_percentage <= 100
+    error_message = "sampling_percentage must be between 0 and 100."
+  }
 }
 
 variable "daily_data_cap_in_gb" {
@@ -123,7 +139,7 @@ variable "daily_data_cap_notifications_enabled" {
 variable "ip_masking_enabled" {
   type        = bool
   default     = false
-  description = "By default the real client IP is masked as 0.0.0.0 in the logs. Use this to disable masking and log the real client IP. Defaults to false."
+  description = "When true, client IPs are masked as 0.0.0.0 in telemetry. When false, the real client IP is logged. Defaults to false here (the provider default is true); the default changes to true in the next major release."
 }
 
 variable "workspace_id" {
@@ -165,13 +181,25 @@ variable "web_test_enable" {
 variable "list_of_test_urls" {
   type        = list(string)
   default     = ["https://www.google.com", "https://www.github.com"]
-  description = "List of URLs to use in the availability tests. Example: [\"https://test1.example.com\", \"https://test2.example.com/app\"]"
+  description = "List of URLs to use in the availability tests. Example: [\"https://test1.example.com\", \"https://test2.example.com/app\"]. Each test is named after the first label of the URL host (`www.` dropped), so every URL needs a different first host label."
+
+  validation {
+    condition = length(distinct([
+      for url in var.list_of_test_urls : split(".", replace(replace(replace(url, "https://", ""), "http://", ""), "www.", ""))[0]
+    ])) == length(var.list_of_test_urls)
+    error_message = "list_of_test_urls gives two web tests the same name: each URL needs a different first host label (e.g. app.example.com and api.example.com, not example.com and example.org)."
+  }
 }
 
 variable "kind" {
   type        = string
   default     = "ping"
-  description = "Specifies the type of web test. Examples: 'ping' or 'multistep'. Leave empty for default."
+  description = "Specifies the type of web test: ping or multistep."
+
+  validation {
+    condition     = contains(["ping", "multistep"], var.kind)
+    error_message = "kind must be ping or multistep."
+  }
 }
 
 variable "frequency" {
@@ -234,61 +262,109 @@ variable "parse_deps" {
   description = "Retrieve resources linked to by the test URL as part of the web test. Valid values are true or false. Default is false."
 }
 
-variable "diagnostic_setting_enable" {
-  type        = bool
-  default     = true
-  description = "Enables or disables creation of diagnostic settings for Application Insights. When true, set at least one of `log_analytics_workspace_id`, `storage_account_id` or `eventhub_authorization_rule_id`."
+##-----------------------------------------------------------------------------
+## Standard interfaces (Azure module standard items 3 to 5)
+##-----------------------------------------------------------------------------
+variable "lock" {
+  type = object({
+    kind = string
+    name = optional(string, null)
+  })
+  default     = null
+  description = <<DESCRIPTION
+Management lock on the Application Insights component. Default `null` (no lock).
+
+- `kind` - (Required) `CanNotDelete` or `ReadOnly`.
+- `name` - (Optional) Lock name. Defaults to `lock-<kind>`.
+DESCRIPTION
 
   validation {
-    condition     = !var.enabled || !var.diagnostic_setting_enable || var.log_analytics_workspace_id != null || var.storage_account_id != null || var.eventhub_authorization_rule_id != null
-    error_message = "diagnostic_setting_enable is true but no destination is set: set log_analytics_workspace_id, storage_account_id or eventhub_authorization_rule_id, or set diagnostic_setting_enable = false."
+    condition     = var.lock == null || contains(["CanNotDelete", "ReadOnly"], try(var.lock.kind, ""))
+    error_message = "lock.kind must be CanNotDelete or ReadOnly."
   }
 }
 
-variable "log_analytics_workspace_id" {
-  type        = string
-  default     = null
-  description = "The ID of the Log Analytics workspace to send diagnostics data to."
+variable "role_assignments" {
+  type = map(object({
+    role_definition_id_or_name             = string
+    principal_id                           = string
+    description                            = optional(string, null)
+    skip_service_principal_aad_check       = optional(bool, false)
+    condition                              = optional(string, null)
+    condition_version                      = optional(string, null)
+    delegated_managed_identity_resource_id = optional(string, null)
+    principal_type                         = optional(string, null)
+  }))
+  default     = {}
+  nullable    = false
+  description = <<DESCRIPTION
+Azure RBAC role assignments on the Application Insights component, keyed by any static name.
+
+- `role_definition_id_or_name` - (Required) Role definition ID (`/providers/Microsoft.Authorization/roleDefinitions/...`) or built-in role name, e.g. `Monitoring Reader`.
+- `principal_id` - (Required) Object ID of the user, group or service principal.
+- `description` - (Optional) Description of the assignment.
+- `skip_service_principal_aad_check` - (Optional) Skip the Entra ID check for a new service principal. Default `false`.
+- `condition` - (Optional) ABAC condition.
+- `condition_version` - (Optional) Condition version, `2.0`.
+- `delegated_managed_identity_resource_id` - (Optional) Delegated managed identity resource ID (cross tenant).
+- `principal_type` - (Optional) `User`, `Group` or `ServicePrincipal`.
+DESCRIPTION
+
+  validation {
+    condition     = alltrue([for k, v in var.role_assignments : v.principal_type == null || contains(["User", "Group", "ServicePrincipal"], coalesce(v.principal_type, "User"))])
+    error_message = "role_assignments[*].principal_type must be User, Group or ServicePrincipal."
+  }
+
+  validation {
+    condition     = alltrue([for k, v in var.role_assignments : v.condition_version == null || v.condition_version == "2.0"])
+    error_message = "role_assignments[*].condition_version must be 2.0."
+  }
 }
 
-variable "log_analytics_destination_type" {
-  type        = string
-  default     = "AzureDiagnostics"
-  description = "Possible values are AzureDiagnostics and Dedicated. Default is AzureDiagnostics. When set to Dedicated, logs sent to a Log Analytics workspace will go into resource-specific tables instead of the legacy AzureDiagnostics table."
-}
+variable "diagnostic_settings" {
+  type = map(object({
+    name                                     = optional(string, null)
+    log_categories                           = optional(set(string), [])
+    log_groups                               = optional(set(string), ["allLogs"])
+    metric_categories                        = optional(set(string), ["AllMetrics"])
+    log_analytics_destination_type           = optional(string, "Dedicated")
+    workspace_resource_id                    = optional(string, null)
+    storage_account_resource_id              = optional(string, null)
+    event_hub_authorization_rule_resource_id = optional(string, null)
+    event_hub_name                           = optional(string, null)
+    marketplace_partner_resource_id          = optional(string, null)
+  }))
+  default     = {}
+  nullable    = false
+  description = <<DESCRIPTION
+Diagnostic settings for the Application Insights component, keyed by any static name. Each needs at least one destination.
 
-variable "log_category" {
-  type        = string
-  default     = null
-  description = "The name of a Diagnostic Log Category or Category Group for this resource."
-}
+- `name` - (Optional) Setting name. Defaults to a name built from the key and the module name.
+- `log_categories` - (Optional) Log categories, e.g. `AppRequests`, `AppExceptions`. Default `[]`.
+- `log_groups` - (Optional) Log category groups, `allLogs` or `audit`. Default `["allLogs"]`. Set `[]` when using `log_categories`.
+- `metric_categories` - (Optional) Metric categories. Default `["AllMetrics"]`.
+- `log_analytics_destination_type` - (Optional) `Dedicated` (resource specific tables) or `AzureDiagnostics`. Default `Dedicated`.
+- `workspace_resource_id` - (Optional) Log Analytics workspace ID.
+- `storage_account_resource_id` - (Optional) Storage account ID.
+- `event_hub_authorization_rule_resource_id` - (Optional) Event Hub namespace authorization rule ID.
+- `event_hub_name` - (Optional) Event Hub name. Defaults to one per category when unset.
+- `marketplace_partner_resource_id` - (Optional) Marketplace partner solution ID.
+DESCRIPTION
 
-variable "metric_category" {
-  type        = string
-  default     = "AllMetrics"
-  description = "The category for enabled metrics"
-}
+  validation {
+    condition = alltrue([for k, v in var.diagnostic_settings :
+      v.workspace_resource_id != null || v.storage_account_resource_id != null || v.event_hub_authorization_rule_resource_id != null || v.marketplace_partner_resource_id != null
+    ])
+    error_message = "Each diagnostic_settings entry needs a workspace, storage account, event hub or marketplace partner destination."
+  }
 
-variable "log_category_group" {
-  type        = string
-  default     = "AllLogs"
-  description = "The category group for enabled logs"
-}
+  validation {
+    condition     = alltrue([for k, v in var.diagnostic_settings : contains(["Dedicated", "AzureDiagnostics"], v.log_analytics_destination_type)])
+    error_message = "diagnostic_settings[*].log_analytics_destination_type must be Dedicated or AzureDiagnostics."
+  }
 
-variable "storage_account_id" {
-  type        = string
-  default     = null
-  description = "The ID of the Storage Account where diagnostics logs should be sent."
-}
-
-variable "eventhub_name" {
-  type        = string
-  default     = null
-  description = "Specifies the name of the Event Hub where diagnostics data should be sent."
-}
-
-variable "eventhub_authorization_rule_id" {
-  type        = string
-  default     = null
-  description = "Specifies the ID of an Event Hub Namespace Authorization Rule used to send diagnostics data."
+  validation {
+    condition     = alltrue([for k, v in var.diagnostic_settings : alltrue([for g in v.log_groups : contains(["allLogs", "audit"], g)])])
+    error_message = "diagnostic_settings[*].log_groups may contain allLogs and audit only."
+  }
 }

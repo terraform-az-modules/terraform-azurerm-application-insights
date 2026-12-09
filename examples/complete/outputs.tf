@@ -1,6 +1,16 @@
 ##-----------------------------------------------------------------------------
 ## Outputs
 ##-----------------------------------------------------------------------------
+output "resource_id" {
+  value       = module.application-insights.resource_id
+  description = "The ID of the Application Insights component."
+}
+
+output "name" {
+  value       = module.application-insights.name
+  description = "The name of the Application Insights component."
+}
+
 output "app_insights_id" {
   value       = module.application-insights.app_insights_id
   description = "The ID of the Application Insights component."

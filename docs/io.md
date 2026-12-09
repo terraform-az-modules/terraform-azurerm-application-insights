@@ -1,59 +1,83 @@
+## Modules
+
+| Name | Source | Version |
+|------|--------|---------|
+| <a name="module_labels"></a> [labels](#module\_labels) | terraform-az-modules/tags/azurerm | 1.0.2 |
+
+## Resources
+
+| Name | Type |
+|------|------|
+| [azurerm_application_insights.main](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/application_insights) | resource |
+| [azurerm_application_insights_web_test.main](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/application_insights_web_test) | resource |
+| [azurerm_management_lock.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/management_lock) | resource |
+| [azurerm_monitor_diagnostic_setting.main](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/monitor_diagnostic_setting) | resource |
+| [azurerm_monitor_diagnostic_setting.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/monitor_diagnostic_setting) | resource |
+| [azurerm_role_assignment.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/role_assignment) | resource |
+| [random_uuid.main](https://registry.terraform.io/providers/hashicorp/random/latest/docs/resources/uuid) | resource |
+| [random_uuid.test_guids](https://registry.terraform.io/providers/hashicorp/random/latest/docs/resources/uuid) | resource |
+
 ## Inputs
 
 | Name | Description | Type | Default | Required |
 |------|-------------|------|---------|:--------:|
-| application\_type | (Required) Specifies the type of Application Insights to create. Valid values are ios for iOS, java for Java web, MobileCenter for App Center, Node.JS for Node.js, other for General, phone for Windows Phone, store for Windows Store and web for ASP.NET. Values are case sensitive. Unmatched values are treated as ASP.NET by Azure. Changing this forces a new resource to be created. | `string` | `"web"` | no |
-| custom\_name | Override default naming convention | `string` | `null` | no |
-| daily\_data\_cap\_in\_gb | Specifies the Application Insights component daily data volume cap in GB. | `number` | `30` | no |
-| daily\_data\_cap\_notifications\_enabled | Specifies if a notification email will be sent when the daily data volume cap is met. Defaults to false. | `bool` | `false` | no |
-| deployment\_mode | Specifies how the infrastructure/resource is deployed | `string` | `"terraform"` | no |
-| description | Purpose or user-defined descriptive text for this WebTest. | `string` | `""` | no |
-| diagnostic\_setting\_enable | Enables or disables creation of diagnostic settings for Application Insights. | `bool` | `true` | no |
-| enabled | Set to false to prevent the module from creating any resources. | `bool` | `true` | no |
-| environment | Environment (e.g. `prod`, `dev`, `staging`). | `string` | `"dev"` | no |
-| eventhub\_authorization\_rule\_id | Specifies the ID of an Event Hub Namespace Authorization Rule used to send diagnostics data. | `string` | `null` | no |
-| eventhub\_name | Specifies the name of the Event Hub where diagnostics data should be sent. | `string` | `null` | no |
-| extra\_tags | Variable to pass extra tags. | `map(string)` | `null` | no |
-| footer | The XML footer template for web test configuration. | `string` | `"</Items></WebTest>"` | no |
-| force\_customer\_storage\_for\_profiler | Should the Application Insights component force users to create their own storage account for profiling? Defaults to false. | `bool` | `false` | no |
-| frequency | Interval in seconds between test runs for this WebTest. Default is 300. | `number` | `300` | no |
-| geo\_locations | Specifies a list of locations to physically run the tests from, to give global coverage. | `list(string)` | <pre>[<br>  "us-ca-sjc-azr",<br>  "us-tx-sn1-azr",<br>  "us-il-ch1-azr",<br>  "us-va-ash-azr",<br>  "us-fl-mia-edge"<br>]</pre> | no |
-| header | The XML header template for web test configuration. | `string` | `"<WebTest Name=\"WebTest1\" Id=\"%s\" Enabled=\"True\" CssProjectStructure=\"\" CssIteration=\"\" Timeout=\"0\" WorkItemIds=\"\" xmlns=\"http://microsoft.com/schemas/VisualStudio/TeamTest/2010\" Description=\"%s\" CredentialUserName=\"\" CredentialPassword=\"\" PreAuthenticate=\"True\" Proxy=\"default\" StopOnError=\"False\" RecordedResultFile=\"\" ResultsLocale=\"\"><Items>"` | no |
-| internet\_ingestion\_enabled | (Optional) Should the Application Insights component support ingestion over the public internet? Defaults to false. | `bool` | `false` | no |
-| internet\_query\_enabled | (Optional) Should the Application Insights component support querying over the public internet? Defaults to false. | `bool` | `false` | no |
-| ip\_masking\_enabled | By default the real client IP is masked as 0.0.0.0 in the logs. Use this to disable masking and log the real client IP. Defaults to false. | `bool` | `false` | no |
-| kind | Specifies the type of web test. Examples: 'ping' or 'multistep'. Leave empty for default. | `string` | `"ping"` | no |
-| label\_order | The order of labels used to construct resource names or tags. If not specified, defaults to ['name', 'environment', 'location']. | `list(any)` | <pre>[<br>  "name",<br>  "environment",<br>  "location"<br>]</pre> | no |
-| list\_of\_test\_urls | List of URLs to use in the availability tests. Example: ["https://test1.example.com", "https://test2.example.com/app"] | `list(string)` | <pre>[<br>  "https://www.google.com",<br>  "https://www.github.com"<br>]</pre> | no |
-| local\_authentication\_enabled | (Optional) Disable non-Azure AD based authentication. Defaults to false. | `bool` | `false` | no |
-| location | The location/region where the virtual network is created. Changing this forces a new resource to be created. | `string` | n/a | yes |
-| log\_analytics\_destination\_type | Possible values are AzureDiagnostics and Dedicated. Default is AzureDiagnostics. When set to Dedicated, logs sent to a Log Analytics workspace will go into resource-specific tables instead of the legacy AzureDiagnostics table. | `string` | `"AzureDiagnostics"` | no |
-| log\_analytics\_workspace\_id | The ID of the Log Analytics workspace to send diagnostics data to. | `string` | `null` | no |
-| log\_category | The name of a Diagnostic Log Category or Category Group for this resource. | `string` | `null` | no |
-| log\_category\_group | The category group for enabled logs | `string` | `"AllLogs"` | no |
-| managedby | ManagedBy, eg 'terraform-az-modules'. | `string` | `"terraform-az-modules"` | no |
-| metric\_category | The category for enabled metrics | `string` | `"AllMetrics"` | no |
-| monitored\_enabled | Indicates whether the availability test is enabled. | `bool` | `true` | no |
-| name | Name  (e.g. `app` or `cluster`). | `string` | `"core"` | no |
-| parse\_deps | Retrieve resources linked to by the test URL as part of the web test. Valid values are true or false. Default is false. | `bool` | `false` | no |
-| repository | Terraform current module repo | `string` | `"https://github.com/terraform-az-modules/terraform-azure-azure-application-insights"` | no |
-| resource\_group\_name | The name of the resource group in which to create the network security group. | `string` | n/a | yes |
-| resource\_position\_prefix | Controls the placement of the resource type keyword (e.g., "vnet", "ddospp") in the resource name.<br><br>- If true, the keyword is prepended: "vnet-core-dev".<br>- If false, the keyword is appended: "core-dev-vnet".<br><br>This helps maintain naming consistency based on organizational preferences. | `bool` | `true` | no |
-| retention\_in\_days | Specifies the retention period in days. Possible values are 30, 60, 90, 120, 180, 270, 365, 550 or 730. Defaults to 90. | `number` | `90` | no |
-| retry\_enabled | Allow for retries should this WebTest fail. | `bool` | `true` | no |
-| sampling\_percentage | Specifies the percentage of the data produced by the monitored application that is sampled for Application Insights telemetry. | `number` | `100` | no |
-| storage\_account\_id | The ID of the Storage Account where diagnostics logs should be sent. | `string` | `null` | no |
-| test\_body | WebTest XML request body. If overridden, make sure to retain all the string format() parameters needed for the configuration. | `string` | `"<Request Method=\"GET\" Guid=\"%s\" Version=\"1.1\" Url=\"%s\" ThinkTime=\"0\" Timeout=\"300\" ParseDependentRequests=\"PARSEDEPS\" FollowRedirects=\"True\" RecordResult=\"True\" Cache=\"True\" ResponseTimeGoal=\"0\" Encoding=\"utf-8\" ExpectedHttpStatusCode=\"200\" ExpectedResponseUrl=\"\" ReportingName=\"\" IgnoreHttpStatusCode=\"False\" />"` | no |
-| timeout | Seconds until this WebTest will timeout and fail. Default is 30. | `number` | `60` | no |
-| web\_test\_enable | Enables or disables creation of web availability tests. | `bool` | `true` | no |
-| workspace\_id | (Optional) Specifies the ID of a Log Analytics workspace resource. Changing this forces a new resource to be created. | `string` | `null` | no |
+| <a name="input_application_type"></a> [application\_type](#input\_application\_type) | (Required) Specifies the type of Application Insights to create. Valid values are ios for iOS, java for Java web, MobileCenter for App Center, Node.JS for Node.js, other for General, phone for Windows Phone, store for Windows Store and web for ASP.NET. Values are case sensitive. Unmatched values are treated as ASP.NET by Azure. Changing this forces a new resource to be created. | `string` | `"web"` | no |
+| <a name="input_custom_name"></a> [custom\_name](#input\_custom\_name) | Override default naming convention | `string` | `null` | no |
+| <a name="input_daily_data_cap_in_gb"></a> [daily\_data\_cap\_in\_gb](#input\_daily\_data\_cap\_in\_gb) | Specifies the Application Insights component daily data volume cap in GB. | `number` | `30` | no |
+| <a name="input_daily_data_cap_notifications_enabled"></a> [daily\_data\_cap\_notifications\_enabled](#input\_daily\_data\_cap\_notifications\_enabled) | Specifies if a notification email will be sent when the daily data volume cap is met. Defaults to false. | `bool` | `false` | no |
+| <a name="input_deployment_mode"></a> [deployment\_mode](#input\_deployment\_mode) | Specifies how the infrastructure/resource is deployed | `string` | `"terraform"` | no |
+| <a name="input_description"></a> [description](#input\_description) | Purpose or user-defined descriptive text for this WebTest. | `string` | `""` | no |
+| <a name="input_diagnostic_setting_enable"></a> [diagnostic\_setting\_enable](#input\_diagnostic\_setting\_enable) | DEPRECATED: use `diagnostic_settings`. Creates one diagnostic setting for Application Insights that sends to `log_analytics_workspace_id`, `storage_account_id` or `eventhub_authorization_rule_id`. When true, set one of those or at least one `diagnostic_settings` entry; with only `diagnostic_settings` set, the legacy setting is not created. Removed in the next major release. | `bool` | `true` | no |
+| <a name="input_diagnostic_settings"></a> [diagnostic\_settings](#input\_diagnostic\_settings) | Diagnostic settings for the Application Insights component, keyed by any static name. Each needs at least one destination.<br/><br/>- `name` - (Optional) Setting name. Defaults to a name built from the key and the module name.<br/>- `log_categories` - (Optional) Log categories, e.g. `AppRequests`, `AppExceptions`. Default `[]`.<br/>- `log_groups` - (Optional) Log category groups, `allLogs` or `audit`. Default `["allLogs"]`. Set `[]` when using `log_categories`.<br/>- `metric_categories` - (Optional) Metric categories. Default `["AllMetrics"]`.<br/>- `log_analytics_destination_type` - (Optional) `Dedicated` (resource specific tables) or `AzureDiagnostics`. Default `Dedicated`.<br/>- `workspace_resource_id` - (Optional) Log Analytics workspace ID.<br/>- `storage_account_resource_id` - (Optional) Storage account ID.<br/>- `event_hub_authorization_rule_resource_id` - (Optional) Event Hub namespace authorization rule ID.<br/>- `event_hub_name` - (Optional) Event Hub name. Defaults to one per category when unset.<br/>- `marketplace_partner_resource_id` - (Optional) Marketplace partner solution ID. | <pre>map(object({<br/>    name                                     = optional(string, null)<br/>    log_categories                           = optional(set(string), [])<br/>    log_groups                               = optional(set(string), ["allLogs"])<br/>    metric_categories                        = optional(set(string), ["AllMetrics"])<br/>    log_analytics_destination_type           = optional(string, "Dedicated")<br/>    workspace_resource_id                    = optional(string, null)<br/>    storage_account_resource_id              = optional(string, null)<br/>    event_hub_authorization_rule_resource_id = optional(string, null)<br/>    event_hub_name                           = optional(string, null)<br/>    marketplace_partner_resource_id          = optional(string, null)<br/>  }))</pre> | `{}` | no |
+| <a name="input_enabled"></a> [enabled](#input\_enabled) | Set to false to prevent the module from creating any resources. | `bool` | `true` | no |
+| <a name="input_environment"></a> [environment](#input\_environment) | Environment (e.g. `prod`, `dev`, `staging`). | `string` | `"dev"` | no |
+| <a name="input_eventhub_authorization_rule_id"></a> [eventhub\_authorization\_rule\_id](#input\_eventhub\_authorization\_rule\_id) | DEPRECATED: use `diagnostic_settings[*].event_hub_authorization_rule_resource_id`. Event Hub Namespace Authorization Rule for the setting created by `diagnostic_setting_enable`. Removed in the next major release. | `string` | `null` | no |
+| <a name="input_eventhub_name"></a> [eventhub\_name](#input\_eventhub\_name) | DEPRECATED: use `diagnostic_settings[*].event_hub_name`. Event Hub for the setting created by `diagnostic_setting_enable`. Removed in the next major release. | `string` | `null` | no |
+| <a name="input_extra_tags"></a> [extra\_tags](#input\_extra\_tags) | Variable to pass extra tags. | `map(string)` | `{}` | no |
+| <a name="input_footer"></a> [footer](#input\_footer) | The XML footer template for web test configuration. | `string` | `"</Items></WebTest>"` | no |
+| <a name="input_force_customer_storage_for_profiler"></a> [force\_customer\_storage\_for\_profiler](#input\_force\_customer\_storage\_for\_profiler) | Should the Application Insights component force users to create their own storage account for profiling? Defaults to false. | `bool` | `false` | no |
+| <a name="input_frequency"></a> [frequency](#input\_frequency) | Interval in seconds between test runs for this WebTest. Default is 300. | `number` | `300` | no |
+| <a name="input_geo_locations"></a> [geo\_locations](#input\_geo\_locations) | Specifies a list of locations to physically run the tests from, to give global coverage. | `list(string)` | <pre>[<br/>  "us-ca-sjc-azr",<br/>  "us-tx-sn1-azr",<br/>  "us-il-ch1-azr",<br/>  "us-va-ash-azr",<br/>  "us-fl-mia-edge"<br/>]</pre> | no |
+| <a name="input_header"></a> [header](#input\_header) | The XML header template for web test configuration. | `string` | `"<WebTest Name=\"WebTest1\" Id=\"%s\" Enabled=\"True\" CssProjectStructure=\"\" CssIteration=\"\" Timeout=\"0\" WorkItemIds=\"\" xmlns=\"http://microsoft.com/schemas/VisualStudio/TeamTest/2010\" Description=\"%s\" CredentialUserName=\"\" CredentialPassword=\"\" PreAuthenticate=\"True\" Proxy=\"default\" StopOnError=\"False\" RecordedResultFile=\"\" ResultsLocale=\"\"><Items>"` | no |
+| <a name="input_internet_ingestion_enabled"></a> [internet\_ingestion\_enabled](#input\_internet\_ingestion\_enabled) | (Optional) Should the Application Insights component support ingestion over the public internet? Defaults to false. | `bool` | `false` | no |
+| <a name="input_internet_query_enabled"></a> [internet\_query\_enabled](#input\_internet\_query\_enabled) | (Optional) Should the Application Insights component support querying over the public internet? Defaults to false. | `bool` | `false` | no |
+| <a name="input_ip_masking_enabled"></a> [ip\_masking\_enabled](#input\_ip\_masking\_enabled) | When true, client IPs are masked as 0.0.0.0 in telemetry. When false, the real client IP is logged. Defaults to false here (the provider default is true); the default changes to true in the next major release. | `bool` | `false` | no |
+| <a name="input_kind"></a> [kind](#input\_kind) | Specifies the type of web test: ping or multistep. | `string` | `"ping"` | no |
+| <a name="input_label_order"></a> [label\_order](#input\_label\_order) | The order of labels used to construct resource names or tags. If not specified, defaults to ['name', 'environment', 'location']. | `list(string)` | <pre>[<br/>  "name",<br/>  "environment",<br/>  "location"<br/>]</pre> | no |
+| <a name="input_list_of_test_urls"></a> [list\_of\_test\_urls](#input\_list\_of\_test\_urls) | List of URLs to use in the availability tests. Example: ["https://test1.example.com", "https://test2.example.com/app"]. Each test is named after the first label of the URL host (`www.` dropped), so every URL needs a different first host label. | `list(string)` | <pre>[<br/>  "https://www.google.com",<br/>  "https://www.github.com"<br/>]</pre> | no |
+| <a name="input_local_authentication_enabled"></a> [local\_authentication\_enabled](#input\_local\_authentication\_enabled) | (Optional) Disable non-Azure AD based authentication. Defaults to false. | `bool` | `false` | no |
+| <a name="input_location"></a> [location](#input\_location) | The location/region where the virtual network is created. Changing this forces a new resource to be created. | `string` | n/a | yes |
+| <a name="input_lock"></a> [lock](#input\_lock) | Management lock on the Application Insights component. Default `null` (no lock).<br/><br/>- `kind` - (Required) `CanNotDelete` or `ReadOnly`.<br/>- `name` - (Optional) Lock name. Defaults to `lock-<kind>`. | <pre>object({<br/>    kind = string<br/>    name = optional(string, null)<br/>  })</pre> | `null` | no |
+| <a name="input_log_analytics_destination_type"></a> [log\_analytics\_destination\_type](#input\_log\_analytics\_destination\_type) | DEPRECATED: use `diagnostic_settings[*].log_analytics_destination_type`. AzureDiagnostics or Dedicated, for the setting created by `diagnostic_setting_enable`. Default AzureDiagnostics. Removed in the next major release. | `string` | `"AzureDiagnostics"` | no |
+| <a name="input_log_analytics_workspace_id"></a> [log\_analytics\_workspace\_id](#input\_log\_analytics\_workspace\_id) | DEPRECATED: use `diagnostic_settings[*].workspace_resource_id`. The ID of the Log Analytics workspace for the setting created by `diagnostic_setting_enable`. Removed in the next major release. | `string` | `null` | no |
+| <a name="input_log_category"></a> [log\_category](#input\_log\_category) | DEPRECATED: use `diagnostic_settings[*].log_categories`. Log category for the setting created by `diagnostic_setting_enable`. Removed in the next major release. | `string` | `null` | no |
+| <a name="input_log_category_group"></a> [log\_category\_group](#input\_log\_category\_group) | DEPRECATED: use `diagnostic_settings[*].log_groups`. Log category group for the setting created by `diagnostic_setting_enable`. Removed in the next major release. | `string` | `"AllLogs"` | no |
+| <a name="input_managedby"></a> [managedby](#input\_managedby) | ManagedBy, eg 'terraform-az-modules'. | `string` | `"terraform-az-modules"` | no |
+| <a name="input_metric_category"></a> [metric\_category](#input\_metric\_category) | DEPRECATED: use `diagnostic_settings[*].metric_categories`. Metric category for the setting created by `diagnostic_setting_enable`. Removed in the next major release. | `string` | `"AllMetrics"` | no |
+| <a name="input_monitored_enabled"></a> [monitored\_enabled](#input\_monitored\_enabled) | Indicates whether the availability test is enabled. | `bool` | `true` | no |
+| <a name="input_name"></a> [name](#input\_name) | Name  (e.g. `app` or `cluster`). | `string` | `"core"` | no |
+| <a name="input_parse_deps"></a> [parse\_deps](#input\_parse\_deps) | Retrieve resources linked to by the test URL as part of the web test. Valid values are true or false. Default is false. | `bool` | `false` | no |
+| <a name="input_repository"></a> [repository](#input\_repository) | Terraform current module repo | `string` | `"https://github.com/terraform-az-modules/terraform-azure-azure-application-insights"` | no |
+| <a name="input_resource_group_name"></a> [resource\_group\_name](#input\_resource\_group\_name) | The name of the resource group in which to create the network security group. | `string` | n/a | yes |
+| <a name="input_resource_position_prefix"></a> [resource\_position\_prefix](#input\_resource\_position\_prefix) | Controls the placement of the resource type keyword (e.g., "vnet", "ddospp") in the resource name.<br/><br/>- If true, the keyword is prepended: "vnet-core-dev".<br/>- If false, the keyword is appended: "core-dev-vnet".<br/><br/>This helps maintain naming consistency based on organizational preferences. | `bool` | `true` | no |
+| <a name="input_retention_in_days"></a> [retention\_in\_days](#input\_retention\_in\_days) | Specifies the retention period in days. Possible values are 30, 60, 90, 120, 180, 270, 365, 550 or 730. Defaults to 90. | `number` | `90` | no |
+| <a name="input_retry_enabled"></a> [retry\_enabled](#input\_retry\_enabled) | Allow for retries should this WebTest fail. | `bool` | `true` | no |
+| <a name="input_role_assignments"></a> [role\_assignments](#input\_role\_assignments) | Azure RBAC role assignments on the Application Insights component, keyed by any static name.<br/><br/>- `role_definition_id_or_name` - (Required) Role definition ID (`/providers/Microsoft.Authorization/roleDefinitions/...`) or built-in role name, e.g. `Monitoring Reader`.<br/>- `principal_id` - (Required) Object ID of the user, group or service principal.<br/>- `description` - (Optional) Description of the assignment.<br/>- `skip_service_principal_aad_check` - (Optional) Skip the Entra ID check for a new service principal. Default `false`.<br/>- `condition` - (Optional) ABAC condition.<br/>- `condition_version` - (Optional) Condition version, `2.0`.<br/>- `delegated_managed_identity_resource_id` - (Optional) Delegated managed identity resource ID (cross tenant).<br/>- `principal_type` - (Optional) `User`, `Group` or `ServicePrincipal`. | <pre>map(object({<br/>    role_definition_id_or_name             = string<br/>    principal_id                           = string<br/>    description                            = optional(string, null)<br/>    skip_service_principal_aad_check       = optional(bool, false)<br/>    condition                              = optional(string, null)<br/>    condition_version                      = optional(string, null)<br/>    delegated_managed_identity_resource_id = optional(string, null)<br/>    principal_type                         = optional(string, null)<br/>  }))</pre> | `{}` | no |
+| <a name="input_sampling_percentage"></a> [sampling\_percentage](#input\_sampling\_percentage) | Specifies the percentage of the data produced by the monitored application that is sampled for Application Insights telemetry. Between 0 and 100. | `number` | `100` | no |
+| <a name="input_storage_account_id"></a> [storage\_account\_id](#input\_storage\_account\_id) | DEPRECATED: use `diagnostic_settings[*].storage_account_resource_id`. Storage Account for the setting created by `diagnostic_setting_enable`. Removed in the next major release. | `string` | `null` | no |
+| <a name="input_test_body"></a> [test\_body](#input\_test\_body) | WebTest XML request body. If overridden, make sure to retain all the string format() parameters needed for the configuration. | `string` | `"<Request Method=\"GET\" Guid=\"%s\" Version=\"1.1\" Url=\"%s\" ThinkTime=\"0\" Timeout=\"300\" ParseDependentRequests=\"PARSEDEPS\" FollowRedirects=\"True\" RecordResult=\"True\" Cache=\"True\" ResponseTimeGoal=\"0\" Encoding=\"utf-8\" ExpectedHttpStatusCode=\"200\" ExpectedResponseUrl=\"\" ReportingName=\"\" IgnoreHttpStatusCode=\"False\" />"` | no |
+| <a name="input_timeout"></a> [timeout](#input\_timeout) | Seconds until this WebTest will timeout and fail. Default is 30. | `number` | `60` | no |
+| <a name="input_web_test_enable"></a> [web\_test\_enable](#input\_web\_test\_enable) | Enables or disables creation of web availability tests. | `bool` | `true` | no |
+| <a name="input_workspace_id"></a> [workspace\_id](#input\_workspace\_id) | (Optional) Specifies the ID of a Log Analytics workspace resource. Changing this forces a new resource to be created. | `string` | `null` | no |
 
 ## Outputs
 
 | Name | Description |
 |------|-------------|
-| app\_insights\_app\_id | The App ID associated with this Application Insights component. |
-| app\_insights\_id | The ID of the Application Insights component. |
-| connection\_string | The Connection String for this Application Insights component. (Sensitive) |
-| instrumentation\_key | The Instrumentation Key for this Application Insights component. (Sensitive) |
-
+| <a name="output_app_insights_app_id"></a> [app\_insights\_app\_id](#output\_app\_insights\_app\_id) | The App ID associated with this Application Insights component. |
+| <a name="output_app_insights_id"></a> [app\_insights\_id](#output\_app\_insights\_id) | The ID of the Application Insights component. |
+| <a name="output_connection_string"></a> [connection\_string](#output\_connection\_string) | The Connection String for this Application Insights component. (Sensitive) |
+| <a name="output_instrumentation_key"></a> [instrumentation\_key](#output\_instrumentation\_key) | The Instrumentation Key for this Application Insights component. (Sensitive) |
+| <a name="output_name"></a> [name](#output\_name) | The name of the Application Insights component, or null when the module is disabled. |
+| <a name="output_resource"></a> [resource](#output\_resource) | The whole Application Insights component object. Sensitive because it holds `instrumentation_key` and `connection_string`. |
+| <a name="output_resource_id"></a> [resource\_id](#output\_resource\_id) | The ID of the Application Insights component, or null when the module is disabled. |
