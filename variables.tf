@@ -237,7 +237,12 @@ variable "parse_deps" {
 variable "diagnostic_setting_enable" {
   type        = bool
   default     = true
-  description = "Enables or disables creation of diagnostic settings for Application Insights."
+  description = "Enables or disables creation of diagnostic settings for Application Insights. When true, set at least one of `log_analytics_workspace_id`, `storage_account_id` or `eventhub_authorization_rule_id`."
+
+  validation {
+    condition     = !var.enabled || !var.diagnostic_setting_enable || var.log_analytics_workspace_id != null || var.storage_account_id != null || var.eventhub_authorization_rule_id != null
+    error_message = "diagnostic_setting_enable is true but no destination is set: set log_analytics_workspace_id, storage_account_id or eventhub_authorization_rule_id, or set diagnostic_setting_enable = false."
+  }
 }
 
 variable "log_analytics_workspace_id" {
