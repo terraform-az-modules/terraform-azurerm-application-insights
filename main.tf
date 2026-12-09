@@ -62,7 +62,7 @@ resource "azurerm_application_insights_web_test" "main" {
 }
 
 resource "azurerm_monitor_diagnostic_setting" "main" {
-  count                          = var.enabled && var.diagnostic_setting_enable && local.legacy_diagnostic_destination_set ? 1 : 0
+  count                          = local.legacy_diagnostic_setting_enabled ? 1 : 0
   name                           = var.resource_position_prefix ? format("appi-diag-setting-%s", local.name) : format("%s-appi-diag-setting", local.name)
   target_resource_id             = azurerm_application_insights.main[0].id
   storage_account_id             = var.storage_account_id

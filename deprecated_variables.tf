@@ -6,7 +6,7 @@
 variable "diagnostic_setting_enable" {
   type        = bool
   default     = true
-  description = "DEPRECATED: use `diagnostic_settings`. Creates one diagnostic setting for Application Insights that sends to `log_analytics_workspace_id`, `storage_account_id` or `eventhub_authorization_rule_id`. When true, set one of those or at least one `diagnostic_settings` entry; with only `diagnostic_settings` set, the legacy setting is not created. Removed in the next major release."
+  description = "DEPRECATED: use `diagnostic_settings`. Creates one diagnostic setting for Application Insights that sends to `log_analytics_workspace_id`, `storage_account_id` or `eventhub_authorization_rule_id`. When true, set one of those or at least one `diagnostic_settings` entry; when `diagnostic_settings` is set and none of the legacy destinations is, the legacy setting is not created. Removed in the next major release."
 
   validation {
     condition     = !var.enabled || !var.diagnostic_setting_enable || var.log_analytics_workspace_id != null || var.storage_account_id != null || var.eventhub_authorization_rule_id != null || length(var.diagnostic_settings) > 0

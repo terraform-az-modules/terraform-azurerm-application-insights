@@ -6,7 +6,14 @@ mock_provider "azurerm" {
   }
 }
 
-mock_provider "random" {}
+mock_provider "random" {
+  # tests/setup passes a random_uuid ID as a workspace ID that is unknown at plan.
+  mock_resource "random_uuid" {
+    defaults = {
+      id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-app/providers/Microsoft.OperationalInsights/workspaces/log-app"
+    }
+  }
+}
 
 variables {
   name                       = "app"
@@ -415,4 +422,26 @@ run "diagnostic_settings_without_destination_rejected" {
   expect_failures = [
     var.diagnostic_settings,
   ]
+}
+
+# Legacy destination only known after apply (workspace created in the same
+# configuration): the count of the legacy setting must stay known at plan.
+# Runs the module through tests/setup; the plan errors with "Invalid count
+# argument" if it does not.
+run "legacy_diagnostics_with_unknown_workspace" {
+  command = apply
+
+  module {
+    source = "./tests/setup"
+  }
+
+  providers = {
+    azurerm = azurerm
+    random  = random
+  }
+
+  assert {
+    condition     = output.app_insights_id == "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-app/providers/Microsoft.Insights/components/appsights-app"
+    error_message = "The module should plan and apply with a legacy workspace ID that is unknown at plan."
+  }
 }
